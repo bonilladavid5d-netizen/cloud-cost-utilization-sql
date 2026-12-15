@@ -1,5 +1,5 @@
 # Regenerable simulated input data (see generator/generate_data.py)
-data/
+/data/
 
 # Local connection settings
 .env

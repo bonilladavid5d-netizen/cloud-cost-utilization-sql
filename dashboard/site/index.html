@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Cost &amp; Infrastructure Intelligence</title>
+  <meta name="description" content="Interactive dashboard on a simulated cloud cost and utilization case study: spend, budget control, server utilization and an off-hours optimization scenario. All data is simulated.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" defer></script>
+  <script src="assets/js/model.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Cloud Cost &amp; Infrastructure Intelligence</h1>
+        <p class="subtitle">Financial performance, resource utilization and optimization opportunities.</p>
+      </div>
+      <div class="header-meta">
+        <span class="badge badge-sim">Simulated data</span>
+        <span class="period">Jan 1 – Mar 31, 2025 · 90 days · UTC</span>
+      </div>
+    </div>
+    <div class="sim-notice" role="note">
+      <strong>Simulated scenario.</strong> Servers, departments, prices, budgets and measurements are fictitious and were generated for a portfolio case study. This is not a real cloud bill or the activity of any organization.
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Dashboard views">
+      <button role="tab" id="tab-overview" data-view="overview" aria-controls="view-overview">Executive Overview</button>
+      <button role="tab" id="tab-budget" data-view="budget" aria-controls="view-budget">Budget &amp; Cost Control</button>
+      <button role="tab" id="tab-utilization" data-view="utilization" aria-controls="view-utilization">Infrastructure Utilization</button>
+      <button role="tab" id="tab-simulator" data-view="simulator" aria-controls="view-simulator">Optimization Simulator</button>
+    </nav>
+  </header>
+
+  <section class="filters" aria-label="Filters">
+    <div class="filters-inner">
+      <div class="filter" data-filter="departments">
+        <span class="filter-label" id="lbl-departments">Department</span>
+        <div class="multi" id="f-departments" aria-labelledby="lbl-departments"></div>
+      </div>
+      <div class="filter" data-filter="month">
+        <label class="filter-label" for="f-month">Month</label>
+        <select id="f-month"></select>
+      </div>
+      <div class="filter" data-filter="regions">
+        <span class="filter-label" id="lbl-regions">Region</span>
+        <div class="multi" id="f-regions" aria-labelledby="lbl-regions"></div>
+      </div>
+      <div class="filter" data-filter="environment">
+        <label class="filter-label" for="f-environment">Environment</label>
+        <select id="f-environment">
+          <option value="all">All environments</option>
+          <option value="production">Production</option>
+          <option value="development">Development</option>
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button type="button" class="btn btn-ghost" id="btn-reset">Reset filters</button>
+        <button type="button" class="btn btn-primary" id="btn-export">Export CSV</button>
+      </div>
+    </div>
+    <p class="filter-status" id="filter-status" aria-live="polite"></p>
+  </section>
+
+  <main id="main">
+    <div class="loading" id="loading">Loading data…</div>
+
+    <!-- A. Executive Overview -->
+    <section class="view" id="view-overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
+      <div class="kpi-grid" id="overview-kpis"></div>
+      <div class="grid">
+        <article class="card span-8">
+          <header class="card-head"><h2>Monthly compute spend</h2><span class="tag" id="tag-monthly"></span></header>
+          <div class="chart" id="ch-monthly" role="img" aria-label="Monthly compute spend by environment"></div>
+          <p class="card-note">February has 28 days (672 hours) against 744 in January and March. Click a month to filter.</p>
+        </article>
+        <article class="card span-4">
+          <header class="card-head"><h2>Production vs development</h2><span class="tag">Selected filters</span></header>
+          <div class="chart chart-sm" id="ch-environment" role="img" aria-label="Spend share by environment"></div>
+          <p class="card-note">Click a bar to filter by environment.</p>
+        </article>
+        <article class="card span-6">
+          <header class="card-head"><h2>Department ranking</h2><span class="tag">Selected filters</span></header>
+          <div class="chart" id="ch-departments" role="img" aria-label="Compute spend by department"></div>
+          <p class="card-note">Click a department to filter.</p>
+        </article>
+        <article class="card span-6">
+          <header class="card-head"><h2>Spend concentration</h2><span class="tag">Selected filters</span></header>
+          <div class="chart" id="ch-concentration" role="img" aria-label="Department share of spend and cumulative share"></div>
+          <p class="card-note">Bars: share of spend in the selection. Line: cumulative share in rank order.</p>
+        </article>
+        <article class="card span-12">
+          <header class="card-head"><h2>Budget exceptions</h2><span class="tag" id="tag-exceptions"></span></header>
+          <div class="table-wrap" id="tbl-exceptions"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- B. Budget & Cost Control -->
+    <section class="view" id="view-budget" role="tabpanel" aria-labelledby="tab-budget" hidden>
+      <div class="kpi-grid" id="budget-kpis"></div>
+      <div class="grid">
+        <article class="card span-6">
+          <header class="card-head"><h2>Budget vs actual by department</h2><span class="tag">Budgeted months only</span></header>
+          <div class="chart chart-lg" id="ch-budget-actual" role="img" aria-label="Budget and actual spend by department"></div>
+          <p class="card-note">Only department-months with a budget above zero are compared. Spend in months with a zero or missing budget is reported separately.</p>
+        </article>
+        <article class="card span-6">
+          <header class="card-head"><h2>Variance ranking</h2><span class="tag">Budgeted months only</span></header>
+          <div class="chart chart-lg" id="ch-variance" role="img" aria-label="Budget variance by department"></div>
+          <p class="card-note">Red: spend above budget. Green: spend below budget.</p>
+        </article>
+        <article class="card span-12">
+          <header class="card-head"><h2>Monthly variance by department</h2><span class="tag">Variance % of budget</span></header>
+          <div class="chart chart-heat" id="ch-heatmap" role="img" aria-label="Monthly budget variance by department"></div>
+          <p class="card-note">No percentage is shown for a zero budget or a missing budget. Click a cell to filter by department and month.</p>
+        </article>
+        <article class="card span-12">
+          <header class="card-head"><h2>Department-month detail</h2><span class="tag" id="tag-budget-table"></span></header>
+          <div class="table-wrap" id="tbl-budget"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- C. Infrastructure Utilization -->
+    <section class="view" id="view-utilization" role="tabpanel" aria-labelledby="tab-utilization" hidden>
+      <div class="kpi-grid" id="utilization-kpis"></div>
+      <div class="grid">
+        <article class="card span-6">
+          <header class="card-head"><h2>Average CPU distribution</h2><span class="tag">90 days</span></header>
+          <div class="chart chart-sm" id="ch-cpu" role="img" aria-label="Distribution of average CPU utilization"></div>
+        </article>
+        <article class="card span-6">
+          <header class="card-head"><h2>Average memory distribution</h2><span class="tag">90 days</span></header>
+          <div class="chart chart-sm" id="ch-mem" role="img" aria-label="Distribution of average memory utilization"></div>
+        </article>
+        <article class="card span-8">
+          <header class="card-head"><h2>Utilization vs cost</h2><span class="tag">90 days</span></header>
+          <div class="chart chart-lg" id="ch-scatter" role="img" aria-label="Average CPU versus 90-day cost per server"></div>
+          <p class="card-note">One point per server with observed metrics. Diamonds mark critical servers. Click a point to open its detail.</p>
+        </article>
+        <article class="card span-4">
+          <header class="card-head"><h2>Measurement coverage</h2><span class="tag">90 days</span></header>
+          <div class="chart chart-lg" id="ch-coverage" role="img" aria-label="Distribution of metric coverage"></div>
+          <p class="card-note">Coverage = observed running seconds / running seconds. Minimum used for classification: 80 %.</p>
+        </article>
+        <article class="card span-5">
+          <header class="card-head"><h2>Highest-cost low-utilization servers</h2><span class="tag">90 days</span></header>
+          <div class="chart chart-lg" id="ch-lowutil" role="img" aria-label="Low-utilization servers ranked by cost"></div>
+        </article>
+        <article class="card span-7" id="server-detail-card">
+          <header class="card-head">
+            <h2>Server detail</h2>
+            <div class="server-picker">
+              <label class="sr-only" for="server-search">Find a server</label>
+              <input id="server-search" list="server-options" placeholder="Search hostname or id" autocomplete="off">
+              <datalist id="server-options"></datalist>
+            </div>
+          </header>
+          <div id="server-detail" class="server-detail"></div>
+        </article>
+        <article class="card span-12">
+          <header class="card-head">
+            <h2>Servers</h2>
+            <div class="chips" id="class-chips" role="group" aria-label="Utilization class"></div>
+          </header>
+          <div class="table-wrap table-tall" id="tbl-servers"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- D. Optimization Simulator -->
+    <section class="view" id="view-simulator" role="tabpanel" aria-labelledby="tab-simulator" hidden>
+      <div class="sim-layout">
+        <aside class="card sim-controls">
+          <h2>Scenario controls</h2>
+          <label class="slider-label" for="sim-pct">Hypothetical implementation <output id="sim-pct-out">100 %</output></label>
+          <input type="range" id="sim-pct" min="0" max="100" step="1" value="100">
+          <div class="slider-scale"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+          <div class="sim-servers-head">
+            <h3>Eligible servers <span id="sim-count"></span></h3>
+            <div class="sim-select-actions">
+              <button type="button" class="btn btn-link" id="sim-all">Select all</button>
+              <button type="button" class="btn btn-link" id="sim-none">Clear</button>
+            </div>
+          </div>
+          <input id="sim-search" class="sim-search" placeholder="Filter list by hostname" autocomplete="off" aria-label="Filter eligible servers">
+          <div class="sim-list" id="sim-list" role="group" aria-label="Eligible servers"></div>
+          <p class="card-note">Departments and regions come from the filters above. The scenario covers development, non-critical servers only.</p>
+        </aside>
+        <div class="sim-results">
+          <div class="kpi-grid kpi-grid-sim" id="simulator-kpis"></div>
+          <div class="grid">
+            <article class="card span-6">
+              <header class="card-head"><h2>Current vs hypothetical</h2><span class="tag">90 days</span></header>
+              <div class="chart" id="ch-sim-compare" role="img" aria-label="Current and hypothetical spend"></div>
+            </article>
+            <article class="card span-6">
+              <header class="card-head"><h2>Potential savings by department</h2><span class="tag">Selected servers</span></header>
+              <div class="chart" id="ch-sim-dept" role="img" aria-label="Hypothetical savings by department"></div>
+            </article>
+            <article class="card span-12 assumptions">
+              <h2>Scenario assumptions</h2>
+              <ul>
+                <li><strong>Source.</strong> Off-hours shutdown scenario from <code>sql/analysis/06_offhours_savings_scenario.sql</code>. Eligible: development, non-critical servers. Reference schedule: on Monday–Friday 07:00–20:00 UTC, off at nights and weekends.</li>
+                <li><strong>Potential, not realized.</strong> At 100 % the figure equals the scenario's potential savings: the cost of running time inside the shutdown window. It is an upper bound under these assumptions, not a measured or achieved saving.</li>
+                <li><strong>Linear implementation (assumption of this simulator).</strong> Implementing <em>p</em> % of the schedule is assumed to save <em>p</em> % of that potential, rounded once to the cent.</li>
+                <li><strong>No double counting.</strong> Low-utilization spend is a separate, overlapping opportunity (rightsizing) and is never added to these savings. <span id="sim-overlap"></span></li>
+                <li><strong>Review required.</strong> Night jobs, users in other time zones, restart costs and dependencies are not modeled.</li>
+              </ul>
+            </article>
+            <article class="card span-12">
+              <header class="card-head"><h2>Selected servers</h2><span class="tag" id="tag-sim-table"></span></header>
+              <div class="table-wrap table-tall" id="tbl-sim"></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <details class="data-notes">
+        <summary>Data notes and sources</summary>
+        <ul>
+          <li><strong>Source.</strong> Approved results in <code>results/portfolio/</code> of the repository (500 servers, 90 days). No other data is used and no record is added.</li>
+          <li><strong>Rounding.</strong> Each source row is rounded to the cent. Totals summed from many rows can differ from database totals by a few cents (for example, 111,407.95 USD from month × department × region × environment rows and 111,407.98 USD from department × month rows). Headline figures are shown to the nearest dollar; tables show each row's exact value.</li>
+          <li><strong>Missing values.</strong> "—" means not available or not defined (for example, no metrics for a server that never ran, or no budget row). It never stands for zero.</li>
+          <li><strong>Periods.</strong> Spend and budget figures follow the month filter. Utilization, low-utilization spend and the savings scenario cover the full 90 days and ignore the month filter.</li>
+          <li><strong>Low utilization</strong> (observed during the 90-day period): average CPU ≤ 10 %, p95 of hourly CPU ≤ 30 %, average memory ≤ 40 %, at least 168 observed running hours and at least 80 % of running time observed.</li>
+          <li id="source-hashes"></li>
+        </ul>
+      </details>
+      <p class="footer-line">Simulated data · Built from the <a href="https://github.com/bonilladavid5d-netizen/cloud-cost-utilization-sql">cloud-cost-utilization-sql</a> case study (PostgreSQL). The starting exercise is based on DataLemur's <a href="https://datalemur.com/questions/total-utilization-time">Server Utilization Time</a> question.</p>
+    </div>
+  </footer>
+</body>
+</html>
