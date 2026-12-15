@@ -8,6 +8,10 @@ A PostgreSQL case study on simulated server data. It answers one question:
 
 The project grew out of a small exercise based on DataLemur's [Server Utilization Time](https://datalemur.com/questions/total-utilization-time) problem, kept unchanged in [`examples/server_uptime_basics/`](examples/server_uptime_basics/).
 
+### [Explore the interactive dashboard →](https://bonilladavid5d-netizen.github.io/cloud-cost-utilization-sql/)
+
+The dashboard has four views (executive overview, budget and cost control, infrastructure utilization, optimization simulator). It is built only from the approved results in [`results/portfolio/`](results/portfolio/), and the data shown is simulated. Architecture, tests and update steps: [`dashboard/README.md`](dashboard/README.md).
+
 ## Data and model
 
 Six source tables in PostgreSQL ([`sql/01_schema.sql`](sql/01_schema.sql)):
@@ -172,6 +176,8 @@ results/                     aggregated CSV results and run summaries
 figures/                     README figures
 docs/                        data model, methodology, evidence logs
 examples/server_uptime_basics/  the original DataLemur-based exercise
+dashboard/                   static dashboard (data prep, site, tests)
+.github/workflows/           dashboard tests and GitHub Pages deployment
 ```
 
 ## Acknowledgement

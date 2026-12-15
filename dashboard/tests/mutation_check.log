@@ -1,0 +1,24 @@
+baseline (no mutation): exit=0 -> PASS
+CAUGHT  altered source data (one cent in a2): exit=1
+         Python data tests: FAIL
+         test_data_file_records_the_same_hashes (test_data.SourceIntegrity.test_data_file_records_the_same_hashes) ... FAIL
+CAUGHT  duplication by join (spend rows counted twice): exit=1
+         Exception: Error: FAIL [required headline figures] overview spend equals the sum of a2 rows: expected 11140795, got 11578356
+         JavaScript model tests: FAIL
+CAUGHT  double counting (unbudgeted spend added to comparable actual): exit=1
+         Exception: Error: FAIL [budget: no percentage on zero or missing budgets] comparable actual counts budgeted months only: expected 10295210, got 111407
+         JavaScript model tests: FAIL
+CAUGHT  division by zero (percentage on a zero budget): exit=1
+         Exception: Error: FAIL [budget: no percentage on zero or missing budgets] no % for zero budget: expected null, got NaN
+         JavaScript model tests: FAIL
+CAUGHT  missing value turned into zero (empty CSV cell -> 0): exit=1
+         Python data tests: FAIL
+         raise DataError(message)
+CAUGHT  filter inconsistency (month filter applied to 90-day indicators): exit=1
+         Exception: Error: FAIL [month filter never changes 90-day indicators] servers: expected "{\"low_utilization\":{\"servers\":7,\"cost_cents\":60617},\"n
+         JavaScript model tests: FAIL
+CAUGHT  simulator rounding (floor instead of half up): exit=1
+         Exception: Error: FAIL [simulator at 0, 50 and 100 %] 50 % value: expected 700310, got 700309
+         JavaScript model tests: FAIL
+
+7/7 mutations caught; unmodified copy passes: True

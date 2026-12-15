@@ -1,0 +1,59 @@
+name: Dashboard
+
+# Tests the dashboard on every pull request that touches it, and on main
+# publishes only dashboard/site/ to GitHub Pages after the tests pass.
+on:
+  pull_request:
+    paths:
+      - "dashboard/**"
+      - "results/portfolio/**"
+      - ".github/workflows/dashboard-pages.yml"
+  push:
+    branches: [main]
+    paths:
+      - "dashboard/**"
+      - "results/portfolio/**"
+      - ".github/workflows/dashboard-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Data file matches the approved results
+        run: python dashboard/scripts/prepare_data.py --check
+      - name: Data and model tests
+        run: python dashboard/tests/run_tests.py
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard/site
+      - id: deployment
+        uses: actions/deploy-pages@v4
